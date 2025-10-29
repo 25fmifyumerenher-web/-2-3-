@@ -1,0 +1,38 @@
+import numpy as np
+from scipy.optimize import linprog
+
+# Дані з таблиці
+f = np.array([20, 30, 35, 30, 40], dtype=float)  # тривалість фундаменту
+b = np.array([40, 20, 60, 35, 25], dtype=float)  # тривалість будівництва
+
+N = 100   # кількість будинків
+Mf = 10   # паралельно можливі фундаменти
+Mb = 15   # паралельно можливе будівництво
+
+# Змінні: x1, x2, x3, x4, x5, T  (усього 6 змінних)
+# Ціль: мінімізувати T
+c = np.array([0, 0, 0, 0, 0, 1], dtype=float)
+
+# Обмеження:
+# 1) x1 + x2 + x3 + x4 + x5 = 100
+A_eq = np.array([[1, 1, 1, 1, 1, 0]], dtype=float)
+b_eq = np.array([N], dtype=float)
+
+# 2) Σ f_i * x_i − Mf*T ≤ 0   (фундаментні бригади)
+# 3) Σ b_i * x_i − Mb*T ≤ 0   (будівельні бригади)
+A_ub = np.array([
+    [f[0], f[1], f[2], f[3], f[4], -Mf],
+    [b[0], b[1], b[2], b[3], b[4], -Mb]
+], dtype=float)
+b_ub = np.array([0, 0], dtype=float)
+
+# Межі змінних: всі ≥ 0
+bounds = [(0, None)] * 6
+
+# Розв’язання
+res = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq,
+              bounds=bounds, method="highs")
+
+print("Оптимальний розв'язок (без округлення):")
+print("x1..x5, T =", res.x)
+print("Мінімальний час =", res.fun)
